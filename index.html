@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dale Residence — Build Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F5F5F1; --surface:#FFFFFF; --ink:#1B1E23; --slate:#5B6572;
+  --line:#E3E1DA; --line-strong:#CFCCC2;
+  --accent:#1F5AA6; --accent-soft:#E7EFF8;
+  --amber:#B7791F; --amber-soft:#FBF1DD;
+  --green:#2F7D46; --green-soft:#E6F1E9; --red:#B4442E;
+  --disrupt:#9A5B7A; --away:#FAF6EF;
+  --t-mob:#8A8F98; --t-found:#6B7280; --t-frame:#9C6B3F; --t-ext:#2E7D9A;
+  --t-mep:#1F5AA6; --t-fin:#2F7D46; --t-close:#7A5AA6;
+  --radius:10px; --radius-sm:7px;
+  --shadow:0 1px 2px rgba(27,30,35,.06),0 2px 8px rgba(27,30,35,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font-family:Inter,system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+button{font-family:inherit;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+
+.top{position:sticky;top:0;z-index:40;background:var(--paper);border-bottom:1px solid var(--line-strong);padding:14px 20px 0}
+.top-row{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.brand h1{font-size:22px;font-weight:800}
+.brand .addr{color:var(--slate);font-size:12.5px;margin-top:1px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--amber);background:var(--amber-soft);border:1px solid #E9D9B6;padding:3px 9px;border-radius:999px}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:var(--amber)}
+.badge.demo{color:var(--accent);background:var(--accent-soft);border-color:#CFE0F2}
+.badge.demo .dot{background:var(--accent)}
+.badge.live{color:var(--green);background:var(--green-soft);border-color:#CFE6D6}
+.badge.live .dot{background:var(--green)}
+.spacer{flex:1}
+.meta{display:flex;gap:14px;align-items:center;color:var(--slate);font-size:12px}
+.meta b{color:var(--ink);font-weight:600}
+.meta input[type=date]{font:inherit;color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--radius-sm);padding:3px 6px;background:var(--surface)}
+.linkbtn{border:none;background:none;color:var(--accent);font-size:12px;font-weight:600;padding:2px 4px}
+.linkbtn:hover{text-decoration:underline}
+.tabs{display:flex;gap:2px;margin-top:14px}
+.tab{border:1px solid transparent;border-bottom:none;background:none;color:var(--slate);font-weight:600;font-size:14px;padding:9px 16px;border-radius:8px 8px 0 0;position:relative;top:1px}
+.tab.on{background:var(--surface);border-color:var(--line-strong);color:var(--ink)}
+.tab .count{color:var(--slate);font-weight:500;font-size:12px;margin-left:6px}
+.wrap{padding:18px 20px 60px}
+
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:none;background:none;padding:7px 13px;font-size:13px;font-weight:600;color:var(--slate)}
+.seg button.on{background:var(--accent);color:#fff}
+select,.btn{font:inherit;font-size:13px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);padding:7px 11px}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+.btn.ghost{background:none}
+.btn:hover{filter:brightness(.98)}
+label.mini{font-size:12px;color:var(--slate);display:inline-flex;align-items:center;gap:6px}
+
+.board{display:flex;gap:14px;align-items:flex-start;overflow-x:auto;padding-bottom:6px}
+.col{flex:1 0 250px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);min-height:120px;display:flex;flex-direction:column}
+.col-head{display:flex;align-items:center;gap:8px;padding:11px 12px;border-bottom:1px solid var(--line)}
+.col-head .k{width:9px;height:9px;border-radius:2px}
+.col-head h3{font-size:13.5px;font-weight:700}
+.col-head .n{margin-left:auto;color:var(--slate);font-size:12px;font-weight:600}
+.col-add{border:none;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px}
+.col-add:hover{background:var(--accent);color:#fff}
+.col.notstarted .k{background:var(--slate)} .col.doing .k{background:var(--accent)}
+.col.blocked .k{background:var(--amber)} .col.done .k{background:var(--green)}
+.col-body{padding:10px;display:flex;flex-direction:column;gap:9px;flex:1}
+.col-body.drag-over{background:var(--accent-soft);outline:2px dashed var(--accent);outline-offset:-6px;border-radius:8px}
+.add-card{border:1px dashed var(--line-strong);background:none;color:var(--slate);border-radius:8px;padding:8px;font-size:12.5px;font-weight:600}
+.add-card:hover{color:var(--accent);border-color:var(--accent)}
+
+.card{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);box-shadow:var(--shadow);cursor:grab;overflow:hidden}
+.card:active{cursor:grabbing}
+.card.dragging{opacity:.4}
+.card .stripe{width:4px;flex:none;background:var(--line-strong)}
+.card .cbody{padding:10px 11px;flex:1;min-width:0}
+.card .title{font-weight:600;font-size:13.5px;line-height:1.35}
+.card .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.chip{font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;border:1px solid var(--line);color:var(--slate);background:var(--paper)}
+.chip.phase{color:var(--ink);background:var(--paper)}
+.chip.due{color:var(--amber);background:var(--amber-soft);border-color:#E9D9B6}
+.chip.due.over{color:#fff;background:var(--red);border-color:var(--red)}
+.chip.who{background:var(--accent-soft);color:var(--accent);border-color:#CFE0F2}
+.card .note{color:var(--slate);font-size:12px;margin-top:6px;white-space:pre-wrap}
+
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 12px;font-size:12px;color:var(--slate)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:8px;border-radius:2px;display:inline-block}
+.cal{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.cal-dow{display:grid;grid-template-columns:repeat(7,1fr);background:var(--paper);border-bottom:1px solid var(--line)}
+.cal-dow div{padding:7px 10px;font-size:11px;font-weight:700;color:var(--slate)}
+.week{border-bottom:1px solid var(--line)}
+.week:last-child{border-bottom:none}
+.week-days{display:grid;grid-template-columns:repeat(7,1fr)}
+.day{min-height:34px;padding:5px 7px 2px;border-right:1px solid var(--line);position:relative}
+.day:last-child{border-right:none}
+.day.dim .dnum{color:var(--line-strong)}
+.day.today .dnum{background:var(--accent);color:#fff;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center}
+.dnum{font-size:12px;font-weight:600;color:var(--ink)}
+.pin{position:absolute;top:6px;right:6px;font-size:10px;font-weight:700;padding:1px 5px;border-radius:5px;cursor:default}
+.pin.inspection{background:#EEF1F4;color:var(--slate);border:1px solid var(--line-strong)}
+.pin.decision{background:var(--amber-soft);color:var(--amber);border:1px solid #E9D9B6}
+.pin.pour{background:var(--accent-soft);color:var(--accent);border:1px solid #CFE0F2}
+.lane{display:grid;grid-template-columns:repeat(7,1fr);margin:0 0 3px;padding:0 3px}
+.bar{height:19px;border-radius:5px;color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;padding:0 8px;overflow:hidden;white-space:nowrap;margin:0 1px;cursor:pointer}
+.bar.cont-l{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:0}
+.bar.cont-r{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}
+.bar.ongoing{opacity:.5;height:6px;padding:0;font-size:0}
+.bar.todo{opacity:.4}
+.bar.active{box-shadow:inset 0 0 0 2px rgba(255,255,255,.85)}
+.g-bar.todo{opacity:.4}
+.g-bar.active{box-shadow:inset 0 0 0 2px rgba(255,255,255,.85)}
+.bar.area{border:1px dashed rgba(255,255,255,.85)}
+.day.away{background:var(--away)}
+.tbar{height:16px;border-radius:5px;font-size:10.5px;font-weight:700;display:flex;align-items:center;padding:0 8px;overflow:hidden;white-space:nowrap;margin:0 1px;color:var(--slate);border:1px solid var(--line-strong);background:repeating-linear-gradient(45deg,#EFEDE6,#EFEDE6 5px,#E2DFD6 5px,#E2DFD6 10px)}
+.tbar.cont-l{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:0}
+.tbar.cont-r{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}
+.g-bar.tbar{height:18px;top:6px}
+.gantt{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:auto}
+.gantt-inner{position:relative}
+.g-row{display:flex;align-items:center;height:30px;border-bottom:1px solid var(--line)}
+.g-row:last-child{border-bottom:none}
+.g-label{width:190px;min-width:190px;padding:0 12px;font-size:12.5px;font-weight:600;border-right:1px solid var(--line);position:sticky;left:0;background:var(--surface);z-index:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:100%;display:flex;align-items:center}
+.g-track{position:relative;flex:1;height:100%}
+.g-bar{position:absolute;top:6px;height:18px;border-radius:5px;color:#fff;font-size:10.5px;font-weight:600;display:flex;align-items:center;padding:0 6px;overflow:hidden;white-space:nowrap}
+.g-axis{display:flex;height:26px;border-bottom:1px solid var(--line);background:var(--paper);position:sticky;top:0;z-index:3}
+.g-axis .g-label{background:var(--paper);font-weight:700;color:var(--slate)}
+.g-mtick{position:absolute;top:0;bottom:0;border-left:1px solid var(--line)}
+.g-mlabel{position:absolute;top:5px;font-size:11px;font-weight:700;color:var(--slate);padding-left:6px}
+.g-today{position:absolute;top:0;bottom:0;border-left:2px solid var(--accent);z-index:4}
+.g-today::after{content:"today";position:absolute;top:-1px;left:3px;font-size:9px;font-weight:700;color:var(--accent)}
+.g-mile{position:absolute;width:11px;height:11px;background:var(--amber);transform:rotate(45deg) translateX(-50%);top:9px;border-radius:2px;z-index:5}
+.g-mile.inspection{background:var(--slate)} .g-mile.pour{background:var(--accent)}
+
+.editor{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin-top:14px;overflow:hidden}
+.editor h3{padding:12px 14px;font-size:14px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.editor table{width:100%;border-collapse:collapse;font-size:13px}
+.editor th{text-align:left;color:var(--slate);font-size:11px;font-weight:700;padding:7px 10px;border-bottom:1px solid var(--line)}
+.editor td{padding:5px 8px;border-bottom:1px solid var(--line)}
+.editor tr:last-child td{border-bottom:none}
+.editor input,.editor select{font:inherit;border:1px solid transparent;background:none;padding:4px 6px;border-radius:6px;width:100%;color:var(--ink)}
+.editor input:hover,.editor select:hover{border-color:var(--line)}
+.editor input:focus,.editor select:focus{border-color:var(--accent);outline:none;background:var(--surface)}
+.editor input[type=number]{width:64px}
+.editor .swatch{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:2px}
+.icon-btn{border:none;background:none;color:var(--slate);font-size:15px;padding:4px 8px;border-radius:6px}
+.icon-btn:hover{background:var(--paper);color:var(--red)}
+
+.overlay{position:fixed;inset:0;background:rgba(27,30,35,.4);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+.overlay.on{display:flex}
+.modal{background:var(--surface);border-radius:14px;width:min(460px,100%);box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden;max-height:90vh;display:flex;flex-direction:column}
+.modal h3{padding:16px 18px;border-bottom:1px solid var(--line);font-size:16px}
+.modal .body{padding:16px 18px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11.5px;font-weight:700;color:var(--slate)}
+.field input,.field select,.field textarea{font:inherit;border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;background:var(--surface);color:var(--ink);width:100%}
+.field textarea{resize:vertical;min-height:56px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal .foot{padding:14px 18px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;align-items:center}
+.modal .foot .del{margin-right:auto}
+.log{font-size:12.5px}
+.log .row{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.log .row:last-child{border:none}
+.log .when{color:var(--slate);white-space:nowrap;font-variant-numeric:tabular-nums}
+.log .who{font-weight:600}
+.hint{color:var(--slate);font-size:12px;margin-top:16px;max-width:74ch}
+
+/* ---- floor plan ---- */
+.fp-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.fp-step{display:flex;align-items:center;gap:8px}
+.fp-step b{min-width:210px;text-align:center;font-family:Archivo;font-size:14px}
+.fp-step .sub{color:var(--slate);font-size:11.5px;font-weight:500}
+.fp-wrap{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.fp-img{display:block;width:100%;opacity:.28;filter:grayscale(1)}
+.fp-layer{position:absolute;inset:0}
+.fp-zone{position:absolute;box-sizing:border-box;border:1.5px solid var(--slate);border-radius:4px;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;overflow:hidden;transition:filter .12s;padding:1px 2px}
+.fp-zone span{font-size:10.5px;font-weight:600;color:var(--ink);line-height:1.1;pointer-events:none;text-shadow:0 1px 2px rgba(255,255,255,.85),0 0 2px rgba(255,255,255,.85)}
+.fp-zone.ctx{border-style:dashed}
+.fp-zone:hover{filter:brightness(.93)}
+.fp-legend{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0 0;font-size:12px;color:var(--slate)}
+.fp-legend span{display:inline-flex;align-items:center;gap:6px}
+.fp-legend i{width:14px;height:10px;border-radius:2px;display:inline-block;border:1px solid rgba(0,0,0,.15)}
+.fp-toilet{margin-left:auto;font-size:12px;font-weight:600;color:var(--accent);background:var(--accent-soft);border:1px solid #CFE0F2;padding:4px 10px;border-radius:999px}
+.fp-pop{position:fixed;z-index:120;max-width:300px;background:var(--surface);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.2);padding:12px 14px;font-size:13px;display:none}
+.fp-pop.on{display:block}
+.fp-pop h4{font-size:14px;margin:0 0 4px}
+.fp-pop .st{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:5px;margin-bottom:6px}
+.fp-pop .nt{color:var(--slate);white-space:pre-wrap}
+@media(max-width:820px){.meta{display:none}.fp-step b{min-width:150px}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="top-row">
+    <div class="brand">
+      <h1>Dale Residence</h1>
+      <div class="addr">1459 34th Ave, San Francisco · Spiers &amp; Sons — 32-week schedule</div>
+    </div>
+    <span class="badge" id="modeBadge"><span class="dot"></span><span id="modeText">…</span></span>
+    <div class="spacer"></div>
+    <div class="meta">
+      <span>Start <input type="date" id="projStart"></span>
+      <span id="todayStr"></span>
+      <button class="linkbtn" id="logBtn">Change log</button>
+      <button class="linkbtn" id="whoBtn"></button>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab on" data-tab="board">Board <span class="count" id="boardCount"></span></button>
+    <button class="tab" data-tab="schedule">Schedule <span class="count" id="phaseCount"></span></button>
+    <button class="tab" data-tab="plan">Floor plan</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <section id="view-board">
+    <div class="toolbar">
+      <label class="mini">Phase <select id="fPhase"><option value="">All</option></select></label>
+      <label class="mini">Who <select id="fWho"><option value="">All</option></select></label>
+      <div class="spacer" style="flex:1"></div>
+      <button class="btn ghost" id="resetBtn">Reset to seed</button>
+      <button class="btn primary" id="addBtn">+ Card</button>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section id="view-schedule" style="display:none">
+    <div class="toolbar">
+      <div class="seg" id="schedSeg">
+        <button data-v="cal" class="on">Calendar</button>
+        <button data-v="gantt">Timeline</button>
+      </div>
+      <div id="monthNav" style="display:flex;gap:8px;align-items:center">
+        <button class="btn" id="prevM">‹</button>
+        <b id="monthLabel" class="num" style="min-width:150px;text-align:center;font-family:Archivo"></b>
+        <button class="btn" id="nextM">›</button>
+        <button class="btn ghost" id="jumpStart">Jump to start</button>
+      </div>
+      <div class="spacer" style="flex:1"></div>
+      <button class="btn ghost" id="toggleEditor">Edit phases</button>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--t-found)"></i>Foundation/concrete</span>
+      <span><i style="background:var(--t-frame)"></i>Framing</span>
+      <span><i style="background:var(--t-ext)"></i>Exterior</span>
+      <span><i style="background:var(--t-mep)"></i>MEP</span>
+      <span><i style="background:var(--t-fin)"></i>Finishes</span>
+      <span><i style="background:var(--t-close)"></i>Closeout</span>
+      <span>◆ milestone</span>
+      <span><i style="background:var(--disrupt)"></i>⌂ 2nd-level (your space)</span>
+      <span>✈ out of town</span>
+      <span style="margin-left:auto">✓ done · ▸ in progress · faded = not started</span>
+    </div>
+    <div id="calView"><div class="cal" id="cal"></div></div>
+    <div id="ganttView" style="display:none"><div class="gantt" id="gantt"></div></div>
+    <div class="editor" id="editor" style="display:none">
+      <h3>Phases &amp; milestones<span style="margin-left:auto;font-weight:500;font-size:12px;color:var(--slate)">edit inline · each date is independent</span></h3>
+      <table><thead><tr><th>Phase</th><th>Trade</th><th>Status</th><th>Start</th><th>Days</th><th></th></tr></thead><tbody id="phaseRows"></tbody></table>
+      <div style="padding:10px 12px;display:flex;gap:10px">
+        <button class="btn" id="addPhase">+ Phase</button>
+        <button class="btn" id="addMile">+ Milestone</button>
+      </div>
+      <table><thead><tr><th>Milestone</th><th>Type</th><th>Date</th><th></th><th></th></tr></thead><tbody id="mileRows"></tbody></table>
+      <h3 style="border-top:1px solid var(--line)">Second level — rooms being worked (your living space)</h3>
+      <table><thead><tr><th>Area / room</th><th>Status</th><th>Start</th><th>Days</th><th></th></tr></thead><tbody id="areaRows"></tbody></table>
+      <div style="padding:10px 12px"><button class="btn" id="addArea">+ Area</button></div>
+      <h3 style="border-top:1px solid var(--line)">Out of town</h3>
+      <table><thead><tr><th>Who</th><th>From</th><th>To</th><th></th></tr></thead><tbody id="travelRows"></tbody></table>
+      <div style="padding:10px 12px"><button class="btn" id="addTravel">+ Out-of-town window</button></div>
+    </div>
+    <p class="hint">Phase bars show status (✓ done · ▸ in progress · faded = not started). The <b>⌂ second-level</b> track shows which upstairs rooms are being worked each week (disruption to daily life); <b>✈ out-of-town</b> windows are shaded so Brendan can plan heads-down work then. Add or edit any of these in <b>Edit phases</b>. Only Bath #1 is seeded on the 2nd-level track so far — add the rest as the weeks firm up.</p>
+  </section>
+
+  <section id="view-plan" style="display:none">
+    <div class="fp-toolbar">
+      <div class="seg" id="fpFloorSeg">
+        <button data-f="ground" class="on">Ground floor</button>
+        <button data-f="second">Second floor</button>
+      </div>
+      <div class="fp-step">
+        <button class="btn" id="fpPrev">‹</button>
+        <b id="fpStepLabel"></b>
+        <button class="btn" id="fpNext">›</button>
+      </div>
+      <span class="fp-toilet" id="fpToilet" style="display:none"></span>
+    </div>
+    <div class="fp-wrap" id="fpWrap">
+      <img class="fp-img" id="fpImg" alt="floor plan">
+      <div class="fp-layer" id="fpLayer"></div>
+    </div>
+    <div class="fp-legend">
+      <span><i style="background:var(--green-soft);border-color:var(--green)"></i>done</span>
+      <span><i style="background:var(--accent-soft);border-color:var(--accent)"></i>in progress</span>
+      <span><i style="background:#EFEFEA"></i>not yet (this stage)</span>
+      <span><i style="background:transparent;border-style:dashed"></i>context (not in scope)</span>
+    </div>
+    <p class="hint">Step through construction stages with ‹ ›; rooms light up as each stage reaches them, colored by status. Click a room for what's happening + related cards. Ground floor is the conversion; the second floor shows your living-space disruption — the pill notes keeping one upstairs toilet usable. Zones are placed over the permit plan (faded); tell me any that need nudging.</p>
+  </section>
+</div>
+
+<div class="fp-pop" id="fpPop"></div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3 id="mTitle">New card</h3>
+    <div class="body">
+      <div class="field"><label>Title</label><input id="mText" placeholder="What needs to happen?"></div>
+      <div class="row2">
+        <div class="field"><label>Column</label>
+          <select id="mCol"><option value="notstarted">Not started</option><option value="doing">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select></div>
+        <div class="field"><label>Owner</label><select id="mWho"></select></div>
+      </div>
+      <div class="field"><label>Phase</label><select id="mPhase"></select></div>
+      <div class="field"><label>Due date</label><input type="date" id="mDue"></div>
+      <div class="field"><label>Notes</label><textarea id="mNote" placeholder="Optional detail, dependency, cost exposure…"></textarea></div>
+    </div>
+    <div class="foot" id="mFoot">
+      <button class="btn ghost del" id="mDelete" style="color:var(--red)">Delete</button>
+      <button class="btn ghost" id="mCancel">Cancel</button>
+      <button class="btn primary" id="mSave">Save</button>
+    </div>
+    <div class="foot" id="mConfirm" style="display:none">
+      <span style="margin-right:auto;font-size:13px;color:var(--red);font-weight:600">Delete this card?</span>
+      <button class="btn ghost" id="mNo">No, go back</button>
+      <button class="btn" id="mYes" style="background:var(--red);color:#fff;border-color:var(--red);font-weight:600">Yes, delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="logOverlay">
+  <div class="modal">
+    <h3>Change log</h3>
+    <div class="body log" id="logBody"></div>
+    <div class="foot"><button class="btn ghost" id="logClose">Close</button></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+"use strict";
+
+/* ============ CONFIG ============ */
+const CONFIG = {
+  SUPABASE_URL:      "https://frsjcfhanegjdxzusqgn.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_JUFFWHBAg-XztVYwr6OMag_QD-1nlz_",
+  DEMO: false           // live mode — talks to Supabase
+};
+/* ================================ */
+
+const DKEY="dale.tracker.demo.v1";
+let DEMO = CONFIG.DEMO, sb=null;
+function initSB(){
+  if(DEMO) return;
+  try{ sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY); }
+  catch(e){ console.warn("Supabase init failed, falling back to demo:",e); DEMO=true; }
+}
+
+/* ---- date helpers (local, no TZ drift) ---- */
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d);};
+const diffDays=(a,b)=>Math.round((parse(b)-parse(a))/86400000);
+const MO=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const fmtShort=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()}`;};
+const TODAY=iso(new Date());
+const uid=()=> (crypto.randomUUID ? crypto.randomUUID() : "x"+Math.random().toString(36).slice(2)+Date.now().toString(36));
+
+const TRADES={mob:{c:"var(--t-mob)",n:"Mobilize"},found:{c:"var(--t-found)",n:"Foundation"},
+  frame:{c:"var(--t-frame)",n:"Framing"},ext:{c:"var(--t-ext)",n:"Exterior"},
+  mep:{c:"var(--t-mep)",n:"MEP"},fin:{c:"var(--t-fin)",n:"Finishes"},close:{c:"var(--t-close)",n:"Closeout"}};
+const WHO=["Unassigned","Matt","Claire","Gordon","Spiers"];
+
+/* ---- seed: Spiers & Sons 32-week schedule ---- */
+function seed(){
+  const start="2026-08-31";  // Week 1 Monday (inferred so underground plumbing lands on 9/21 — fix up top if actual kickoff differs)
+  const W=(sw,ew,name,trade,note="",status="todo")=>({id:uid(),start:addDays(start,(sw-1)*7),days:(ew-sw+1)*7,name,trade,ongoing:false,note,sort:sw,status});
+  const p=[
+    {id:uid(),start,days:224,name:"General requirements (ongoing)",trade:"mob",ongoing:true,note:"Site prep, temp facilities, PM, periodic clean-up",sort:0,status:"active"},
+    W(1,2,"Demo, excavation & shoring","found","Ground-floor demo done; 2nd-floor demo (9%) still pending","done"),
+    W(3,5,"Foundation, footings & underground plumbing","found","Walls built; underground plumbing done. ~87% of foundation&framing billed","done"),
+    W(6,6,"Slab pour & cure","found","Poured; radiant tubing tied in","done"),
+    W(7,10,"Framing","frame","Walls built","done"),
+    {id:uid(),start:addDays(start,(5-1)*7),days:(14-5+1)*7,name:"Radiant heating (CO)",trade:"mep",ongoing:false,note:"Change order $42,950 — ground + 1st floor + combi boiler. 80% billed as of 11/20",sort:5,status:"active"},
+    W(11,14,"MEP rough (plumbing, electrical, HVAC)","mep","Plumbing rough-in underway; electrical just started (5%); HVAC 50%","active"),
+    W(11,14,"Windows & exterior doors","ext","0% — NOT started yet; long lead, gates envelope","todo"),
+    W(14,17,"Exterior / thermal (siding, roofing, waterproof)","ext","0% — not started","todo"),
+    W(16,18,"Insulation","mep","0% — not started","todo"),
+    W(19,21,"Drywall — sheetrock & tape (L4)","fin","0% — not started","todo"),
+    W(22,25,"Tile — baths & laundry","fin","Interpolated — not separately milestoned","todo"),
+    W(22,24,"Interior paint","fin","0% — not started","todo"),
+    W(24,27,"Wood flooring & stairs","fin","Interpolated — not separately milestoned","todo"),
+    W(25,30,"Cabinets & finish carpentry","fin","0% — not started","todo"),
+    W(28,31,"Interior finishes, hardware & shower door","fin","","todo"),
+    W(31,32,"MEP trim-out, clean-up & punch","close","0% — not started","todo"),
+  ];
+  const byName=n=>p.find(x=>x.name.startsWith(n));
+  const found=byName("Foundation"),slab=byName("Slab"),frame=byName("Framing"),
+        mep=byName("MEP rough"),insul=byName("Insulation"),close=byName("MEP trim-out");
+  const m=[
+    {id:uid(),name:"Radiant CO signed ($42,950)",type:"inspection",date:"2026-10-22"},
+    {id:uid(),name:"Pre-pour special inspection",type:"inspection",date:addDays(found.start,found.days-1)},
+    {id:uid(),name:"Slab pour",type:"pour",date:slab.start},
+    {id:uid(),name:"Framing inspection",type:"inspection",date:addDays(frame.start,frame.days-1)},
+    {id:uid(),name:"MEP rough inspection",type:"inspection",date:addDays(mep.start,mep.days-1)},
+    {id:uid(),name:"Insulation inspection",type:"inspection",date:addDays(insul.start,insul.days-1)},
+    {id:uid(),name:"Final inspection",type:"inspection",date:addDays(close.start,close.days-1)},
+  ];
+  const C=(text,col,phaseName,who,note="",due="")=>({id:uid(),text,col,
+    phase:phaseName?(p.find(x=>x.name.startsWith(phaseName))||{}).id||"":"",who,note,due,ord:Date.now()+Math.floor(Math.random()*1000)});
+  const cards=[
+    // in progress
+    C("Rough plumbing — in progress","doing","MEP","Spiers","Underground done; walls built so rough-in proceeding. Bath #1 (upstairs shower→toilet) started 11/20. Water heater relocation still weeks out."),
+    C("Electrical rough — just started","doing","MEP","Spiers","Early. Includes power relocation for water heater + furnace."),
+    C("HVAC rough — underway","doing","MEP","Spiers","~50% complete."),
+    C("Radiant install — in progress","doing","Radiant","Spiers","CO $42,950 (ground + 1st floor + combi boiler). ~80% complete."),
+    // upstairs bath sequence (verbal plan from Brendan)
+    C("Bath 1: inspector OK for compact toilet","blocked","","Matt","Clearance in front of the toilet is tight; proposing a compact unit — just enough center-to-center. Brendan contacting inspector this week."),
+    C("Bath 1: framing + temp toilet","notstarted","","Spiers","On approval — minor framing, then set a temp toilet so one upstairs toilet stays usable."),
+    C("Powder Room: move wall in 6\" (narrower)","notstarted","","Spiers","P.R. wall comes in 6\" vs existing plan; work to near-completion while Bath 1 temp toilet covers access."),
+    C("Bath 1 + P.R.: finish & tile (staggered)","notstarted","Tile","Spiers","Batched but staggered — always keep one upstairs toilet. Target the Dec 14–Jan 2 empty-house window for the disruptive parts."),
+    // not started — remaining work
+    C("Order + install windows & exterior doors — BEHIND","notstarted","Windows","Spiers","Not started. Long lead; gates exterior → insulation → drywall. Chase before it slips the finish tail."),
+    C("Second-floor demo — not done","notstarted","Demo","Spiers","Water closet, lightwell, breakfast-room cased opening, stairwell floor, Bath #1 shower still to come."),
+    C("Post street-space signs","notstarted","","Spiers","In hand (DPW), not yet posted on site."),
+    C("Finalize tile selections (baths, laundry)","notstarted","Tile","Claire","In Selections Studio."),
+    C("Finalize plumbing fixtures (owner-provided)","notstarted","MEP","Claire","Owner supplies fixtures; Spiers rough-plumbs and trims out."),
+    C("Select light fixtures + dimmers","notstarted","MEP","Claire","Needed for electrical trim."),
+    C("Order engineered wood flooring (626 sf)","notstarted","Wood flooring","Matt",""),
+    C("Order interior doors + hardware","notstarted","Cabinets","Matt",""),
+    C("Confirm cabinet selections","notstarted","Cabinets","Claire","Installed Wk 27–30."),
+    C("Purchase bath vanity + stone counter","notstarted","Cabinets","Claire",""),
+    C("Scope low-voltage: TV / data / doorbell / alarm","notstarted","MEP","Matt","Coordinate wiring during MEP rough, now."),
+    // done
+    C("Demolition — ground floor complete","done","Demo","Spiers","2nd-floor demo still pending (separate card)."),
+    C("Foundation, framing & slab — complete","done","Framing","Spiers","Walls built; slab poured."),
+    C("Radiant CO signed — $42,950","done","Radiant","Matt","Ground + 1st floor + combi boiler (domestic hot water + radiant)."),
+    C("Reviewed Spiers bid — $353,653 base","done","","Matt","Upstairs toilet included. Radiant added later as CO."),
+    C("Contractor selected: Spiers & Sons","done","","Matt",""),
+  ];
+  const travel=[
+    {id:uid(),label:"Matt & Claire away — house empty (heads-down window)",start:"2026-12-14",end:"2027-01-02"},
+  ];
+  const areas=[
+    {id:uid(),name:"Bath #1 (upstairs) — shower→toilet",start:"2026-11-20",days:14,status:"active",note:"Conversion started 11/20"},
+  ];
+  return {phases:p,miles:m,cards,travel,areas,settings:{start},_audit:[]};
+}
+
+/* ---- row mappers (state <-> supabase) ---- */
+const phaseToRow=p=>({id:p.id,name:p.name,trade:p.trade,start:p.start||null,days:p.days,ongoing:!!p.ongoing,note:p.note||"",sort:p.sort||0,status:p.status||"todo"});
+const phaseFromRow=r=>({id:r.id,name:r.name,trade:r.trade||"fin",start:r.start||"",days:r.days||5,ongoing:!!r.ongoing,note:r.note||"",sort:r.sort||0,status:r.status||"todo"});
+const mileToRow=m=>({id:m.id,name:m.name,type:m.type,date:m.date||null});
+const mileFromRow=r=>({id:r.id,name:r.name,type:r.type||"inspection",date:r.date||""});
+const cardToRow=c=>({id:c.id,title:c.text,col:c.col,phase_id:c.phase||null,owner:c.who||"Unassigned",due:c.due||null,note:c.note||"",ord:c.ord});
+const cardFromRow=r=>({id:r.id,text:r.title,col:r.col||"notstarted",phase:r.phase_id||"",who:r.owner||"Unassigned",due:r.due||"",note:r.note||"",ord:Number(r.ord)||0});
+const areaToRow=a=>({id:a.id,name:a.name,start:a.start||null,days:a.days,status:a.status||"todo",note:a.note||""});
+const areaFromRow=r=>({id:r.id,name:r.name,start:r.start||"",days:r.days||7,status:r.status||"todo",note:r.note||""});
+const travelToRow=t=>({id:t.id,label:t.label,start:t.start||null,end_date:t.end||null});
+const travelFromRow=r=>({id:r.id,label:r.label,start:r.start||"",end:r.end_date||""});
+
+/* ---- data layer ---- */
+let S=null;
+function persistDemo(){ try{localStorage.setItem(DKEY,JSON.stringify(S));}catch(e){} }
+
+async function load(){
+  if(DEMO){
+    let cached=null; try{cached=JSON.parse(localStorage.getItem(DKEY)||"null");}catch(e){}
+    S = cached || seed();
+    if(!S._audit) S._audit=[];
+    if(!cached) persistDemo();
+    return;
+  }
+  const [ph,mi,cd,ar,tv,st]=await Promise.all([
+    sb.from('phases').select('*'),
+    sb.from('milestones').select('*'),
+    sb.from('cards').select('*'),
+    sb.from('areas').select('*'),
+    sb.from('travel').select('*'),
+    sb.from('settings').select('*').eq('id',1).maybeSingle()
+  ]);
+  if((ph.data||[]).length===0){ const s=seed(); await seedRemote(s); S=s; return; }
+  S={
+    phases:(ph.data||[]).map(phaseFromRow).sort((a,b)=>a.sort-b.sort),
+    miles:(mi.data||[]).map(mileFromRow),
+    cards:(cd.data||[]).map(cardFromRow),
+    areas:(ar.data||[]).map(areaFromRow),
+    travel:(tv.data||[]).map(travelFromRow),
+    settings:{start: st.data ? st.data.project_start : (ph.data[0]&&ph.data[0].start) || TODAY},
+    _audit:[]
+  };
+}
+async function seedRemote(s){
+  await sb.from('phases').insert(s.phases.map(phaseToRow));
+  await sb.from('milestones').insert(s.miles.map(mileToRow));
+  await sb.from('cards').insert(s.cards.map(cardToRow));
+  await sb.from('areas').insert((s.areas||[]).map(areaToRow));
+  await sb.from('travel').insert((s.travel||[]).map(travelToRow));
+  await sb.from('settings').upsert({id:1,project_start:s.settings.start});
+}
+
+/* ---- reviewer + audit ---- */
+function reviewer(){
+  let r=null; try{r=localStorage.getItem('dale.reviewer');}catch(e){}
+  if(!r){ r=(window.prompt("Your name (shown in the change log):")||"").trim()||"anon"; try{localStorage.setItem('dale.reviewer',r);}catch(e){} setWhoBtn(); }
+  return r;
+}
+function setWhoBtn(){ let r=""; try{r=localStorage.getItem('dale.reviewer')||"";}catch(e){} $("#whoBtn").textContent=r?("You: "+r):"Set your name"; }
+async function audit(action,entity,detail){
+  const actor=reviewer();
+  if(DEMO){ S._audit.unshift({ts:new Date().toISOString(),actor,action,entity,detail}); S._audit=S._audit.slice(0,100); persistDemo(); }
+  else { try{ await sb.from('audit_log').insert({actor,action,entity,detail}); }catch(e){} }
+}
+
+/* ---- write ops ---- */
+async function saveCardRow(c,isNew){ if(DEMO){persistDemo();} else {await sb.from('cards').upsert(cardToRow(c));} audit(isNew?"add":"edit","card",c.text); }
+async function deleteCardRow(c){ if(DEMO){persistDemo();} else {await sb.from('cards').delete().eq('id',c.id);} audit("delete","card",c.text); }
+async function moveCardRow(c){ if(DEMO){persistDemo();} else {await sb.from('cards').update({col:c.col,ord:c.ord}).eq('id',c.id);} audit("move","card",`${c.text} → ${colLabel(c.col)}`); }
+async function savePhaseRow(p){ if(DEMO){persistDemo();} else {await sb.from('phases').upsert(phaseToRow(p));} audit("edit","phase",p.name); }
+async function deletePhaseRow(p){ if(DEMO){persistDemo();} else {await sb.from('phases').delete().eq('id',p.id);} audit("delete","phase",p.name); }
+async function saveMileRow(m){ if(DEMO){persistDemo();} else {await sb.from('milestones').upsert(mileToRow(m));} audit("edit","milestone",m.name); }
+async function deleteMileRow(m){ if(DEMO){persistDemo();} else {await sb.from('milestones').delete().eq('id',m.id);} audit("delete","milestone",m.name); }
+async function saveAreaRow(a){ if(DEMO){persistDemo();} else {await sb.from('areas').upsert(areaToRow(a));} audit("edit","2nd-level area",a.name); }
+async function deleteAreaRow(a){ if(DEMO){persistDemo();} else {await sb.from('areas').delete().eq('id',a.id);} audit("delete","2nd-level area",a.name); }
+async function saveTravelRow(t){ if(DEMO){persistDemo();} else {await sb.from('travel').upsert(travelToRow(t));} audit("edit","out-of-town",t.label); }
+async function deleteTravelRow(t){ if(DEMO){persistDemo();} else {await sb.from('travel').delete().eq('id',t.id);} audit("delete","out-of-town",t.label); }
+async function saveStart(){
+  if(DEMO){persistDemo();}
+  else{
+    await sb.from('settings').upsert({id:1,project_start:S.settings.start});
+    await Promise.all(S.phases.map(p=>sb.from('phases').update({start:p.start}).eq('id',p.id)));
+    await Promise.all(S.miles.map(m=>sb.from('milestones').update({date:m.date}).eq('id',m.id)));
+    await Promise.all((S.areas||[]).map(a=>sb.from('areas').update({start:a.start}).eq('id',a.id)));
+  }
+  audit("edit","schedule","shifted Week 1 → "+S.settings.start);
+}
+async function resetSeed(){
+  const s=seed();
+  if(DEMO){ S=s; persistDemo(); }
+  else{
+    await Promise.all(['cards','milestones','phases','areas','travel'].map(t=>sb.from(t).delete().neq('id','00000000-0000-0000-0000-000000000000')));
+    await seedRemote(s); S=s;
+  }
+  audit("reset","board","re-seeded to Spiers plan");
+}
+
+/* ---- realtime ---- */
+function subscribe(){
+  if(DEMO||!sb) return;
+  let t=null;
+  sb.channel('dale').on('postgres_changes',{event:'*',schema:'public'},()=>{
+    clearTimeout(t); t=setTimeout(async()=>{ await load(); fillPhaseSelects(); $("#projStart").value=S.settings.start; renderAll(); },400);
+  }).subscribe();
+}
+
+/* ---- boot ---- */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let viewMonth=null, schedView="cal", editing=null;
+document.getElementById("todayStr").textContent="Today "+fmtShort(TODAY);
+
+(async function(){
+  initSB();
+  try{ await load(); }
+  catch(e){ console.warn("load failed, using demo seed:",e); DEMO=true; await load(); }
+  const badge=$("#modeBadge");
+  if(DEMO){ badge.className="badge demo"; $("#modeText").textContent="Demo — not saving to database"; }
+  else { badge.className="badge live"; $("#modeText").textContent="Live — synced"; }
+  viewMonth=parse(S.settings.start||TODAY); viewMonth.setDate(1);
+  setWhoBtn();
+  fillWhoSelects(); fillPhaseSelects();
+  $("#projStart").value=S.settings.start||TODAY;
+  bind(); renderAll(); subscribe();
+})();
+
+function fillWhoSelects(){
+  $("#mWho").innerHTML=WHO.map(w=>`<option>${w}</option>`).join("");
+  $("#fWho").innerHTML='<option value="">All</option>'+WHO.filter(w=>w!=="Unassigned").map(w=>`<option>${w}</option>`).join("");
+}
+function phaseOpts(withNone){
+  const list=S.phases.filter(p=>!p.ongoing).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
+  return (withNone?'<option value="">— none —</option>':'')+list;
+}
+function fillPhaseSelects(){ $("#mPhase").innerHTML=phaseOpts(true); $("#fPhase").innerHTML='<option value="">All</option>'+phaseOpts(false); }
+
+function renderAll(){
+  $("#boardCount").textContent=S.cards.length;
+  $("#phaseCount").textContent=S.phases.filter(p=>!p.ongoing).length;
+  renderBoard(); renderSchedule();
+}
+
+/* ---- BOARD ---- */
+const COLS=[["notstarted","Not started"],["doing","In progress"],["blocked","Blocked"],["done","Done"]];
+const colLabel=k=>(COLS.find(c=>c[0]===k)||["",""])[1];
+function renderBoard(){
+  const fp=$("#fPhase").value, fw=$("#fWho").value;
+  const board=$("#board"); board.innerHTML="";
+  COLS.forEach(([key,label])=>{
+    const items=S.cards.filter(c=>c.col===key).filter(c=>!fp||c.phase===fp).filter(c=>!fw||c.who===fw).sort((a,b)=>a.ord-b.ord);
+    const col=document.createElement("div"); col.className="col "+key;
+    col.innerHTML=`<div class="col-head"><span class="k"></span><h3>${label}</h3><button class="col-add" type="button">+ Add</button><span class="n">${items.length}</span></div>`;
+    col.querySelector(".col-add").onclick=()=>openCard(null,key);
+    const body=document.createElement("div"); body.className="col-body"; body.dataset.col=key;
+    items.forEach(c=>body.appendChild(cardEl(c)));
+    body.addEventListener("dragover",e=>{e.preventDefault();body.classList.add("drag-over");});
+    body.addEventListener("dragleave",()=>body.classList.remove("drag-over"));
+    body.addEventListener("drop",e=>{e.preventDefault();body.classList.remove("drag-over");
+      const id=e.dataTransfer.getData("id"); const card=S.cards.find(x=>x.id===id);
+      if(card){card.col=key;card.ord=Date.now();moveCardRow(card);renderBoard();}
+    });
+    col.appendChild(body); board.appendChild(col);
+  });
+}
+function cardEl(c){
+  const el=document.createElement("div"); el.className="card"; el.draggable=true;
+  const ph=S.phases.find(p=>p.id===c.phase);
+  const stripe=ph?TRADES[ph.trade].c:"var(--line-strong)";
+  let tags="";
+  if(ph) tags+=`<span class="chip phase">${esc(ph.name)}</span>`;
+  if(c.who&&c.who!=="Unassigned") tags+=`<span class="chip who">${esc(c.who)}</span>`;
+  if(c.due){const over=c.due<TODAY&&c.col!=="done";tags+=`<span class="chip due ${over?"over":""}">${over?"⚑ ":""}due ${fmtShort(c.due)}</span>`;}
+  el.innerHTML=`<div class="stripe" style="background:${stripe}"></div><div class="cbody"><div class="title">${esc(c.text)}</div>`
+    +(tags?`<div class="tags">${tags}</div>`:"")+(c.note?`<div class="note">${esc(c.note)}</div>`:"")+`</div>`;
+  el.onclick=()=>openCard(c);
+  el.addEventListener("dragstart",e=>{e.dataTransfer.setData("id",c.id);el.classList.add("dragging");});
+  el.addEventListener("dragend",()=>el.classList.remove("dragging"));
+  return el;
+}
+function esc(s){return String(s==null?"":s).replace(/[&<>]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[m]));}
+
+function openCard(c,presetCol){
+  editing=c||null;
+  $("#mTitle").textContent=c?"Edit card":"New card";
+  $("#mText").value=c?c.text:"";
+  $("#mCol").value=c?c.col:(presetCol||"notstarted");
+  $("#mPhase").value=c?c.phase:"";
+  $("#mWho").value=c?c.who:"Unassigned";
+  $("#mDue").value=c?c.due:"";
+  $("#mNote").value=c?c.note:"";
+  $("#mDelete").style.display=c?"inline-block":"none";
+  $("#mFoot").style.display="flex"; $("#mConfirm").style.display="none";
+  $("#overlay").classList.add("on"); $("#mText").focus();
+}
+function closeCard(){$("#overlay").classList.remove("on");editing=null;}
+
+/* ---- SCHEDULE ---- */
+function renderSchedule(){
+  $("#monthLabel").textContent=`${MO[viewMonth.getMonth()]} ${viewMonth.getFullYear()}`;
+  if(schedView==="cal") renderCalendar(); else renderGantt();
+  renderEditor();
+}
+function renderCalendar(){
+  const cal=$("#cal"); const y=viewMonth.getFullYear(), mth=viewMonth.getMonth();
+  const first=new Date(y,mth,1); const startGrid=new Date(y,mth,1-first.getDay());
+  const dow=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  let html=`<div class="cal-dow">${dow.map(d=>`<div>${d}</div>`).join("")}</div>`;
+  for(let w=0;w<6;w++){
+    const weekStartD=new Date(startGrid); weekStartD.setDate(startGrid.getDate()+w*7);
+    const weekStart=iso(weekStartD), weekEnd=addDays(weekStart,6);
+    let days="";
+    for(let i=0;i<7;i++){
+      const d=addDays(weekStart,i); const dd=parse(d);
+      const dim=dd.getMonth()!==mth?"dim":""; const today=d===TODAY?"today":"";
+      const away=(S.travel||[]).some(tv=>tv.start&&d>=tv.start&&d<=(tv.end||tv.start))?"away":"";
+      const pins=S.miles.filter(m=>m.date===d).map(m=>`<span class="pin ${m.type}" title="${esc(m.name)}">${m.type==="decision"?"◆ "+shortName(m.name):m.type==="pour"?"● pour":"◇ insp"}</span>`).join("");
+      days+=`<div class="day ${dim} ${today} ${away}"><span class="dnum">${dd.getDate()}</span>${pins}</div>`;
+    }
+    const segs=[];
+    S.phases.forEach(p=>{ if(!p.start) return;
+      const pe=addDays(p.start,p.days-1);
+      if(p.start<=weekEnd && pe>=weekStart){
+        const s=p.start<weekStart?weekStart:p.start, e=pe>weekEnd?weekEnd:pe;
+        segs.push({p,col:diffDays(weekStart,s),span:diffDays(s,e)+1,contL:p.start<weekStart,contR:pe>weekEnd,ongoing:p.ongoing});
+      }
+    });
+    (S.areas||[]).forEach(a=>{ if(!a.start) return;
+      const pe=addDays(a.start,a.days-1);
+      if(a.start<=weekEnd && pe>=weekStart){
+        const s=a.start<weekStart?weekStart:a.start, e=pe>weekEnd?weekEnd:pe;
+        segs.push({p:a,area:true,col:diffDays(weekStart,s),span:diffDays(s,e)+1,contL:a.start<weekStart,contR:pe>weekEnd,ongoing:false});
+      }
+    });
+    segs.sort((a,b)=>(b.ongoing-a.ongoing)||((a.area?1:0)-(b.area?1:0))||a.col-b.col||b.span-a.span);
+    const lanes=[];
+    segs.forEach(sg=>{ let placed=false;
+      for(const lane of lanes){ if(lane.every(x=> sg.col> x.col+x.span-1 || sg.col+sg.span-1 < x.col)){lane.push(sg);placed=true;break;} }
+      if(!placed) lanes.push([sg]);
+    });
+    let lanesHtml="";
+    lanes.forEach(lane=>{ let cells=Array(7).fill("");
+      lane.forEach(sg=>{ const st=sg.p.status||"todo"; const bg=sg.area?"var(--disrupt)":TRADES[sg.p.trade].c;
+        const cls=`bar ${sg.contL?"cont-l":""} ${sg.contR?"cont-r":""} ${sg.ongoing?"ongoing":st} ${sg.area?"area":""}`;
+        const mark=sg.ongoing?"":(sg.area?"⌂ ":"")+(st==="done"?"✓ ":st==="active"?"▸ ":"");
+        cells[sg.col]=`<div class="${cls}" style="grid-column:${sg.col+1}/span ${sg.span};background:${bg}" title="${esc(sg.p.name)} · ${fmtShort(sg.p.start)}–${fmtShort(addDays(sg.p.start,sg.p.days-1))} · ${st}">${sg.ongoing?"":mark+esc(sg.p.name)}</div>`;
+      });
+      lanesHtml+=`<div class="lane">${cells.join("")}</div>`;
+    });
+    let travelHtml="";
+    { const tseg=[];
+      (S.travel||[]).forEach(tv=>{ if(!tv.start)return; const te=tv.end||tv.start;
+        if(tv.start<=weekEnd && te>=weekStart){ const s=tv.start<weekStart?weekStart:tv.start, e=te>weekEnd?weekEnd:te;
+          tseg.push({tv,col:diffDays(weekStart,s),span:diffDays(s,e)+1,contL:tv.start<weekStart,contR:te>weekEnd}); } });
+      if(tseg.length){ let tc=Array(7).fill("");
+        tseg.forEach(sg=>{ tc[sg.col]=`<div class="tbar ${sg.contL?"cont-l":""} ${sg.contR?"cont-r":""}" style="grid-column:${sg.col+1}/span ${sg.span}" title="${esc(sg.tv.label)} · ${fmtShort(sg.tv.start)}–${fmtShort(sg.tv.end||sg.tv.start)}">✈ ${esc(sg.tv.label)}</div>`; });
+        travelHtml=`<div class="lane">${tc.join("")}</div>`; }
+    }
+    html+=`<div class="week"><div class="week-days">${days}</div>${travelHtml}${lanesHtml}</div>`;
+  }
+  cal.innerHTML=html;
+}
+function shortName(n){return n.replace("decision","").trim().split(" ")[0];}
+function renderGantt(){
+  const g=$("#gantt"); const start=S.settings.start||TODAY;
+  const areas=(S.areas||[]).filter(a=>a.start); const travel=(S.travel||[]).filter(t=>t.start);
+  const withStart=S.phases.filter(p=>p.start);
+  const starts=[start,...withStart.map(p=>p.start),...areas.map(a=>a.start),...travel.map(t=>t.start)];
+  const ends=withStart.map(p=>addDays(p.start,p.days-1))
+    .concat(areas.map(a=>addDays(a.start,a.days-1)))
+    .concat(travel.map(t=>t.end||t.start))
+    .concat(S.miles.filter(m=>m.date).map(m=>m.date));
+  const minStart=starts.reduce((a,d)=>d<a?d:a,start);
+  const maxEnd=ends.reduce((a,d)=>d>a?d:a,start);
+  const total=Math.max(diffDays(minStart,maxEnd)+1,7); const DW=20; const trackW=total*DW;
+  const monthTicks=[]; let cur=parse(minStart); cur.setDate(1);
+  while(iso(cur)<=maxEnd){ const off=diffDays(minStart,iso(cur));
+    if(off>=0) monthTicks.push({x:off*DW,label:`${MO[cur.getMonth()].slice(0,3)} ${String(cur.getFullYear()).slice(2)}`});
+    cur.setMonth(cur.getMonth()+1);
+  }
+  const todayOff=diffDays(minStart,TODAY);
+  let rows=`<div class="g-axis"><div class="g-label">Phase</div><div class="g-track" style="width:${trackW}px">`
+    +monthTicks.map(t=>`<div class="g-mtick" style="left:${t.x}px"></div><div class="g-mlabel" style="left:${t.x}px">${t.label}</div>`).join("")+`</div></div>`;
+  S.phases.filter(p=>!p.ongoing&&p.start).forEach(p=>{ const off=diffDays(minStart,p.start), t=TRADES[p.trade]; const st=p.status||"todo";
+    const mark=st==="done"?"✓ ":st==="active"?"▸ ":"";
+    rows+=`<div class="g-row"><div class="g-label" title="${esc(p.name)}">${mark}${esc(p.name)}</div><div class="g-track" style="width:${trackW}px">`
+      +`<div class="g-bar ${st}" style="left:${off*DW}px;width:${p.days*DW-2}px;background:${t.c}" title="${fmtShort(p.start)}–${fmtShort(addDays(p.start,p.days-1))} · ${st}">${p.days}d</div></div></div>`;
+  });
+  if(areas.length){
+    rows+=`<div class="g-row"><div class="g-label" style="font-weight:700;color:var(--slate)">Second level</div><div class="g-track" style="width:${trackW}px"></div></div>`;
+    areas.forEach(a=>{ const off=diffDays(minStart,a.start); const st=a.status||"todo"; const mark=st==="done"?"✓ ":st==="active"?"▸ ":"";
+      rows+=`<div class="g-row"><div class="g-label" title="${esc(a.name)}">⌂ ${mark}${esc(a.name)}</div><div class="g-track" style="width:${trackW}px"><div class="g-bar ${st}" style="left:${off*DW}px;width:${a.days*DW-2}px;background:var(--disrupt)" title="${fmtShort(a.start)}–${fmtShort(addDays(a.start,a.days-1))} · ${st}">${a.days}d</div></div></div>`;
+    });
+  }
+  rows+=`<div class="g-row"><div class="g-label">Milestones</div><div class="g-track" style="width:${trackW}px">`
+    +S.miles.filter(m=>m.date).map(m=>{const off=diffDays(minStart,m.date);return `<div class="g-mile ${m.type}" style="left:${off*DW}px" title="${esc(m.name)} · ${fmtShort(m.date)}"></div>`;}).join("")+`</div></div>`;
+  if(travel.length){
+    rows+=`<div class="g-row"><div class="g-label">Away</div><div class="g-track" style="width:${trackW}px">`
+      +travel.map(t=>{const off=diffDays(minStart,t.start);const span=diffDays(t.start,t.end||t.start)+1;return `<div class="g-bar tbar" style="left:${off*DW}px;width:${span*DW-2}px" title="${esc(t.label)} · ${fmtShort(t.start)}–${fmtShort(t.end||t.start)}">✈ ${esc(t.label)}</div>`;}).join("")+`</div></div>`;
+  }
+  g.innerHTML=`<div class="gantt-inner">${rows}</div>`;
+  if(todayOff>=0&&todayOff<=total){ const line=document.createElement("div");
+    line.className="g-today"; line.style.left=(190+todayOff*DW)+"px"; line.style.top="0"; line.style.bottom="0";
+    g.querySelector(".gantt-inner").appendChild(line);
+  }
+}
+
+function showEditor(on){ $("#editor").style.display=on?"block":"none"; }
+function renderEditor(){
+  $("#phaseRows").innerHTML=S.phases.map(p=>{
+    const opts=Object.entries(TRADES).map(([k,v])=>`<option value="${k}" ${k===p.trade?"selected":""}>${v.n}</option>`).join("");
+    return `<tr id="prow-${p.id}"><td><span class="swatch" style="background:${TRADES[p.trade].c}"></span><input value="${esc(p.name)}" data-pid="${p.id}" data-f="name"></td>
+      <td><select data-pid="${p.id}" data-f="trade">${opts}</select></td>
+      <td><select data-pid="${p.id}" data-f="status">${[["todo","Not started"],["active","In progress"],["done","Done"]].map(([k,l])=>`<option value="${k}" ${k===(p.status||"todo")?"selected":""}>${l}</option>`).join("")}</select></td>
+      <td><input type="date" value="${p.start||""}" data-pid="${p.id}" data-f="start"></td>
+      <td><input type="number" min="1" value="${p.days}" data-pid="${p.id}" data-f="days"></td>
+      <td><button class="icon-btn" data-del-p="${p.id}">✕</button></td></tr>`;
+  }).join("");
+  $("#mileRows").innerHTML=S.miles.map(m=>{
+    const types=[["decision","Decision"],["inspection","Inspection"],["pour","Pour"]].map(([k,l])=>`<option value="${k}" ${k===m.type?"selected":""}>${l}</option>`).join("");
+    return `<tr><td><input value="${esc(m.name)}" data-mid="${m.id}" data-f="name"></td>
+      <td><select data-mid="${m.id}" data-f="type">${types}</select></td>
+      <td><input type="date" value="${m.date||""}" data-mid="${m.id}" data-f="date"></td><td></td>
+      <td><button class="icon-btn" data-del-m="${m.id}">✕</button></td></tr>`;
+  }).join("");
+  $("#phaseRows").querySelectorAll("[data-pid]").forEach(inp=>inp.onchange=()=>{
+    const p=S.phases.find(x=>x.id===inp.dataset.pid); if(!p)return;
+    const f=inp.dataset.f; p[f]= f==="days"?Math.max(1,+inp.value): inp.value;
+    savePhaseRow(p); fillPhaseSelects(); renderSchedule(); renderBoard();
+  });
+  $("#mileRows").querySelectorAll("[data-mid]").forEach(inp=>inp.onchange=()=>{
+    const m=S.miles.find(x=>x.id===inp.dataset.mid); if(!m)return; m[inp.dataset.f]=inp.value; saveMileRow(m); renderSchedule();
+  });
+  $$("[data-del-p]").forEach(b=>b.onclick=()=>{const p=S.phases.find(x=>x.id===b.dataset.delP);S.phases=S.phases.filter(x=>x.id!==b.dataset.delP);deletePhaseRow(p);fillPhaseSelects();renderAll();});
+  $$("[data-del-m]").forEach(b=>b.onclick=()=>{const m=S.miles.find(x=>x.id===b.dataset.delM);S.miles=S.miles.filter(x=>x.id!==b.dataset.delM);deleteMileRow(m);renderSchedule();});
+  $("#areaRows").innerHTML=(S.areas||[]).map(a=>{
+    const stsel=[["todo","Not started"],["active","In progress"],["done","Done"]].map(([k,l])=>`<option value="${k}" ${k===(a.status||"todo")?"selected":""}>${l}</option>`).join("");
+    return `<tr><td><span class="swatch" style="background:var(--disrupt)"></span><input value="${esc(a.name)}" data-aid="${a.id}" data-f="name"></td>
+      <td><select data-aid="${a.id}" data-f="status">${stsel}</select></td>
+      <td><input type="date" value="${a.start||""}" data-aid="${a.id}" data-f="start"></td>
+      <td><input type="number" min="1" value="${a.days}" data-aid="${a.id}" data-f="days"></td>
+      <td><button class="icon-btn" data-del-a="${a.id}">✕</button></td></tr>`;
+  }).join("");
+  $("#travelRows").innerHTML=(S.travel||[]).map(t=>`<tr><td><input value="${esc(t.label)}" data-tid="${t.id}" data-f="label"></td>
+      <td><input type="date" value="${t.start||""}" data-tid="${t.id}" data-f="start"></td>
+      <td><input type="date" value="${t.end||""}" data-tid="${t.id}" data-f="end"></td>
+      <td><button class="icon-btn" data-del-t="${t.id}">✕</button></td></tr>`).join("");
+  $("#areaRows").querySelectorAll("[data-aid]").forEach(inp=>inp.onchange=()=>{ const a=(S.areas||[]).find(x=>x.id===inp.dataset.aid); if(!a)return; const f=inp.dataset.f; a[f]=f==="days"?Math.max(1,+inp.value):inp.value; saveAreaRow(a); renderSchedule(); });
+  $("#travelRows").querySelectorAll("[data-tid]").forEach(inp=>inp.onchange=()=>{ const t=(S.travel||[]).find(x=>x.id===inp.dataset.tid); if(!t)return; t[inp.dataset.f]=inp.value; saveTravelRow(t); renderSchedule(); });
+  $$("[data-del-a]").forEach(b=>b.onclick=()=>{const a=(S.areas||[]).find(x=>x.id===b.dataset.delA);S.areas=S.areas.filter(x=>x.id!==b.dataset.delA);deleteAreaRow(a);renderSchedule();});
+  $$("[data-del-t]").forEach(b=>b.onclick=()=>{const t=(S.travel||[]).find(x=>x.id===b.dataset.delT);S.travel=S.travel.filter(x=>x.id!==b.dataset.delT);deleteTravelRow(t);renderSchedule();});
+}
+
+/* ---- change log modal ---- */
+async function openLog(){
+  let rows=[];
+  if(DEMO){ rows=S._audit||[]; }
+  else{ try{ const r=await sb.from('audit_log').select('*').order('ts',{ascending:false}).limit(60); rows=r.data||[]; }catch(e){} }
+  $("#logBody").innerHTML = rows.length? rows.map(r=>{
+    const d=new Date(r.ts); const when=`${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return `<div class="row"><span class="when">${when}</span><span><span class="who">${esc(r.actor)}</span> ${esc(r.action)} ${esc(r.entity)} — ${esc(r.detail||"")}</span></div>`;
+  }).join("") : `<div style="color:var(--slate)">No changes logged yet.</div>`;
+  $("#logOverlay").classList.add("on");
+}
+
+/* ---- FLOOR PLAN ---- */
+const FP_ZONES={
+ ground:[
+  {id:"g-bed3",n:"Bedroom 3",x:12.5,y:20,w:14,h:27,kw:"Bedroom 3"},
+  {id:"g-bed4",n:"Bedroom 4",x:12.5,y:50,w:14,h:33,kw:"Bedroom 4"},
+  {id:"g-media",n:"Media Room",x:27,y:27,w:18.5,h:30,kw:"Media"},
+  {id:"g-b2toilet",n:"Bath 2 · WC",x:29,y:60,w:6,h:12,kw:"Bathroom 2"},
+  {id:"g-b2vanity",n:"Bath 2 · vanity",x:35,y:60,w:6,h:12,kw:"Bathroom 2"},
+  {id:"g-b2shower",n:"Bath 2 · shower",x:35,y:72,w:6,h:11,kw:"Bathroom 2"},
+  {id:"g-laundry",n:"Laundry",x:41,y:62,w:5,h:21,kw:"Laundry"},
+  {id:"g-stair",n:"Stairwell",x:72,y:20,w:6,h:27,kw:"stair"},
+  {id:"g-mech",n:"Mech",x:63,y:20,w:9,h:10,ctx:true},
+  {id:"g-garage",n:"(former garage)",x:46,y:21,w:26,h:62,ctx:true},
+ ],
+ second:[
+  {id:"s-bed1",n:"Bedroom 1",x:10,y:12,w:10,h:35,ctx:true},
+  {id:"s-bed2",n:"Bedroom 2",x:10,y:50,w:11,h:38,ctx:true},
+  {id:"s-bed2cl",n:"Bedroom 2 closet",x:21,y:55,w:4.5,h:17,kw:"closet"},
+  {id:"s-b1tub",n:"Bath 1 · tub",x:30,y:13,w:6,h:8,kw:"Bath 1"},
+  {id:"s-b1van",n:"Bath 1 · vanity",x:30,y:21,w:3,h:9,kw:"Bath 1"},
+  {id:"s-b1toi",n:"Bath 1 · toilet",x:33,y:21,w:3,h:9,kw:"Bath 1"},
+  {id:"s-pr",n:"Powder Rm",x:36,y:22,w:4,h:10,kw:"Powder"},
+  {id:"s-cased",n:"Cased opening",x:38.5,y:55,w:3.5,h:25,kw:"cased"},
+  {id:"s-stair",n:"Stairwell",x:52,y:12,w:11,h:18,kw:"stair"},
+  {id:"s-kitchen",n:"Kitchen",x:24,y:58,w:9,h:20,ctx:true},
+  {id:"s-break",n:"Breakfast",x:33,y:58,w:5.5,h:20,ctx:true},
+  {id:"s-dining",n:"Dining",x:42,y:58,w:7,h:22,ctx:true},
+  {id:"s-living",n:"Living",x:49,y:33,w:14,h:47,ctx:true},
+  {id:"s-foyer",n:"Foyer",x:40,y:20,w:8,h:11,ctx:true},
+  {id:"s-hall",n:"Hallway",x:30,y:32,w:10,h:11,ctx:true},
+ ],
+};
+const FP_STEPS=[
+ {ph:"Demo",g:["g-bed3","g-bed4","g-media","g-b2toilet","g-b2vanity","g-b2shower","g-laundry","g-stair"],s:["s-b1tub","s-b1van","s-b1toi","s-pr","s-cased","s-stair","s-bed2cl"]},
+ {ph:"Foundation",g:["g-bed3","g-bed4","g-media","g-b2toilet","g-b2vanity","g-b2shower","g-laundry","g-garage","g-mech"],s:[]},
+ {ph:"Slab",g:["g-b2toilet","g-b2vanity","g-b2shower","g-laundry","g-media"],s:[]},
+ {ph:"Framing",g:["g-bed3","g-bed4","g-media","g-b2toilet","g-b2vanity","g-b2shower","g-laundry","g-stair"],s:["s-b1tub","s-b1van","s-b1toi","s-pr","s-cased","s-stair","s-bed2cl"]},
+ {ph:"Radiant",g:["g-bed3","g-bed4","g-media","g-b2toilet","g-b2vanity","g-b2shower","g-laundry"],s:[],note:"ground + first floor"},
+ {ph:"MEP rough",g:["g-bed3","g-bed4","g-media","g-b2toilet","g-b2vanity","g-b2shower","g-laundry","g-stair"],s:["s-b1tub","s-b1van","s-b1toi","s-pr","s-kitchen","s-stair"]},
+ {ph:"Windows",g:["g-bed3","g-bed4","g-media","g-garage"],s:["s-living","s-dining","s-bed1","s-bed2"]},
+ {ph:"Insulation",g:["g-bed3","g-bed4","g-media","g-b2toilet","g-b2vanity","g-b2shower","g-laundry"],s:[]},
+ {ph:"Drywall",g:["g-bed3","g-bed4","g-media","g-b2toilet","g-b2vanity","g-b2shower","g-laundry","g-stair"],s:["s-pr","s-b1tub","s-b1van","s-b1toi","s-bed2cl"]},
+ {ph:"Tile",g:["g-b2shower","g-b2toilet","g-b2vanity","g-laundry"],s:["s-b1tub","s-b1van","s-b1toi","s-pr"]},
+ {ph:"Interior paint",g:["g-bed3","g-bed4","g-media","g-b2toilet","g-b2vanity","g-b2shower","g-laundry","g-stair"],s:["s-pr","s-b1tub"]},
+ {ph:"Wood flooring",g:["g-bed3","g-bed4","g-media"],s:["s-stair"]},
+ {ph:"Cabinets",g:["g-b2vanity","g-laundry"],s:["s-bed2cl"]},
+ {ph:"MEP trim-out",g:["g-bed3","g-bed4","g-media","g-b2toilet","g-b2vanity","g-b2shower","g-laundry","g-stair"],s:["s-b1tub","s-b1van","s-b1toi","s-pr"]},
+];
+let fpFloor="ground", fpStep=0, fpInited=false;
+function fpPhaseStatus(ph){ const p=S.phases.find(x=>x.name.startsWith(ph)); return p?(p.status||"todo"):"todo"; }
+function fpColors(s){ return s==="done"?{bg:"var(--green-soft)",bd:"var(--green)"}:s==="active"?{bg:"var(--accent-soft)",bd:"var(--accent)"}:{bg:"#EFEFEA",bd:"var(--slate)"}; }
+function renderPlan(){
+  const step=FP_STEPS[fpStep], st=fpPhaseStatus(step.ph), c=fpColors(st);
+  $("#fpImg").src = fpFloor==="ground"?"plan-ground.png":"plan-second.png";
+  const touched=new Set(fpFloor==="ground"?step.g:step.s);
+  const layer=$("#fpLayer"); layer.innerHTML="";
+  FP_ZONES[fpFloor].forEach(z=>{
+    const on=touched.has(z.id);
+    const el=document.createElement("div"); el.className="fp-zone"+(z.ctx&&!on?" ctx":"");
+    el.style.left=z.x+"%"; el.style.top=z.y+"%"; el.style.width=z.w+"%"; el.style.height=z.h+"%";
+    if(on){ el.style.background=c.bg; el.style.borderColor=c.bd; }
+    else { el.style.background=z.ctx?"transparent":"rgba(255,255,255,.4)"; el.style.borderColor="var(--line-strong)"; el.style.opacity=z.ctx?".55":".8"; }
+    el.innerHTML=`<span>${esc(z.n)}</span>`;
+    el.onclick=(e)=>fpPop(z,step,st,e);
+    layer.appendChild(el);
+  });
+  const lab=st==="done"?"✓ done":st==="active"?"▸ in progress":"not started yet";
+  $("#fpStepLabel").innerHTML=`${esc(step.ph)}<div class="sub">${lab}${step.note?" · "+esc(step.note):""} · stage ${fpStep+1}/${FP_STEPS.length}</div>`;
+  const tp=$("#fpToilet");
+  if(fpFloor==="second"){ tp.style.display="inline-block"; tp.textContent="Keep one upstairs toilet usable — temp toilet in Bath 1 during P.R. work"; }
+  else tp.style.display="none";
+}
+function fpPop(z,step,st,e){
+  const kw=z.kw||z.n;
+  const rel=S.cards.filter(c=>kw&&(((c.text||"").toLowerCase().includes(kw.toLowerCase()))||((c.note||"").toLowerCase().includes(kw.toLowerCase()))));
+  const c=fpColors(st), lab=st==="done"?"done":st==="active"?"in progress":"not started";
+  let html=`<h4>${esc(z.n)}</h4><span class="st" style="background:${c.bg};color:${c.bd}">${esc(step.ph)} — ${lab}</span>`;
+  if(z.ctx) html+=`<div class="nt">Shown for context — not in the construction scope.</div>`;
+  if(rel.length) html+=`<div class="nt"><b>Related cards (${rel.length}):</b><br>`+rel.slice(0,6).map(x=>"• "+esc(x.text)).join("<br>")+`</div>`;
+  else if(!z.ctx) html+=`<div class="nt">No cards linked yet.</div>`;
+  const pop=$("#fpPop"); pop.innerHTML=html; pop.classList.add("on");
+  pop.style.left=Math.min(e.clientX+12, window.innerWidth-312)+"px";
+  pop.style.top=Math.min(e.clientY+12, window.innerHeight-180)+"px";
+}
+function fpInit(){
+  if(fpInited) return; fpInited=true;
+  const ai=FP_STEPS.findIndex(s=>fpPhaseStatus(s.ph)==="active"); if(ai>=0) fpStep=ai;
+  $("#fpFloorSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{ $("#fpFloorSeg").querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); fpFloor=b.dataset.f; renderPlan(); });
+  $("#fpPrev").onclick=()=>{ fpStep=(fpStep-1+FP_STEPS.length)%FP_STEPS.length; renderPlan(); };
+  $("#fpNext").onclick=()=>{ fpStep=(fpStep+1)%FP_STEPS.length; renderPlan(); };
+  document.addEventListener("click",e=>{ if(!e.target.closest(".fp-zone")&&!e.target.closest(".fp-pop")) $("#fpPop").classList.remove("on"); });
+}
+
+/* ---- events ---- */
+function bind(){
+  $$(".tab").forEach(t=>t.onclick=()=>{ $$(".tab").forEach(x=>x.classList.remove("on")); t.classList.add("on");
+    const v=t.dataset.tab;
+    $("#view-board").style.display=v==="board"?"block":"none";
+    $("#view-schedule").style.display=v==="schedule"?"block":"none";
+    $("#view-plan").style.display=v==="plan"?"block":"none";
+    if(v==="plan"){ fpInit(); renderPlan(); }
+  });
+  $("#fPhase").onchange=renderBoard; $("#fWho").onchange=renderBoard;
+  $("#addBtn").onclick=()=>openCard(null);
+  $("#mCancel").onclick=closeCard;
+  $("#overlay").onclick=e=>{if(e.target===$("#overlay"))closeCard();};
+  $("#mSave").onclick=()=>{
+    const text=$("#mText").value.trim(); if(!text){$("#mText").focus();return;}
+    const data={text,col:$("#mCol").value,phase:$("#mPhase").value,who:$("#mWho").value,due:$("#mDue").value,note:$("#mNote").value.trim()};
+    if(editing){Object.assign(editing,data);saveCardRow(editing,false);}
+    else{const c={id:uid(),ord:Date.now(),...data};S.cards.push(c);saveCardRow(c,true);}
+    closeCard(); renderAll();
+  };
+  $("#mDelete").onclick=()=>{ if(editing){$("#mFoot").style.display="none";$("#mConfirm").style.display="flex";} };
+  $("#mNo").onclick=()=>{ $("#mConfirm").style.display="none";$("#mFoot").style.display="flex"; };
+  $("#mYes").onclick=()=>{ if(editing){const c=editing;S.cards=S.cards.filter(x=>x.id!==c.id);deleteCardRow(c);closeCard();renderAll();} };
+  $("#resetBtn").onclick=async()=>{ if(confirm("Replace all board + schedule data with the Spiers seed?")){await resetSeed();viewMonth=parse(S.settings.start);viewMonth.setDate(1);$("#projStart").value=S.settings.start;fillPhaseSelects();renderAll();} };
+  $("#projStart").onchange=()=>{
+    const nw=$("#projStart").value; if(!nw)return;
+    const delta=diffDays(S.settings.start,nw);
+    if(delta){S.phases.forEach(p=>{if(p.start)p.start=addDays(p.start,delta);});S.miles.forEach(m=>{if(m.date)m.date=addDays(m.date,delta);});(S.areas||[]).forEach(a=>{if(a.start)a.start=addDays(a.start,delta);});}
+    S.settings.start=nw; saveStart(); viewMonth=parse(nw); viewMonth.setDate(1); renderAll();
+  };
+  $("#schedSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    $("#schedSeg").querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+    schedView=b.dataset.v;
+    $("#calView").style.display=schedView==="cal"?"block":"none";
+    $("#ganttView").style.display=schedView==="gantt"?"block":"none";
+    $("#monthNav").style.display=schedView==="cal"?"flex":"none";
+    renderSchedule();
+  });
+  $("#prevM").onclick=()=>{viewMonth.setMonth(viewMonth.getMonth()-1);renderSchedule();};
+  $("#nextM").onclick=()=>{viewMonth.setMonth(viewMonth.getMonth()+1);renderSchedule();};
+  $("#jumpStart").onclick=()=>{viewMonth=parse(S.settings.start);viewMonth.setDate(1);renderSchedule();};
+  let edOpen=false;
+  $("#toggleEditor").onclick=()=>{edOpen=!edOpen;showEditor(edOpen);$("#toggleEditor").textContent=edOpen?"Hide phases":"Edit phases";};
+  $("#addPhase").onclick=()=>{const last=S.phases[S.phases.length-1];const p={id:uid(),name:"New phase",trade:"fin",start:last&&last.start?addDays(last.start,last.days):S.settings.start,days:5,ongoing:false,sort:S.phases.length};S.phases.push(p);savePhaseRow(p);fillPhaseSelects();renderAll();};
+  $("#addMile").onclick=()=>{const m={id:uid(),name:"New milestone",type:"inspection",date:S.settings.start};S.miles.push(m);saveMileRow(m);renderSchedule();};
+  $("#addArea").onclick=()=>{const a={id:uid(),name:"New area (2nd level)",start:TODAY,days:7,status:"active",note:""};(S.areas=S.areas||[]).push(a);saveAreaRow(a);renderSchedule();};
+  $("#addTravel").onclick=()=>{const t={id:uid(),label:"Out of town",start:TODAY,end:TODAY};(S.travel=S.travel||[]).push(t);saveTravelRow(t);renderSchedule();};
+  $("#logBtn").onclick=openLog;
+  $("#logClose").onclick=()=>$("#logOverlay").classList.remove("on");
+  $("#logOverlay").onclick=e=>{if(e.target===$("#logOverlay"))$("#logOverlay").classList.remove("on");};
+  $("#whoBtn").onclick=()=>{ const cur=(localStorage.getItem('dale.reviewer')||""); const r=(window.prompt("Your name (shown in the change log):",cur)||"").trim(); if(r){localStorage.setItem('dale.reviewer',r);setWhoBtn();} };
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeCard();$("#logOverlay").classList.remove("on");}});
+}
+</script>
+</body>
+</html>
